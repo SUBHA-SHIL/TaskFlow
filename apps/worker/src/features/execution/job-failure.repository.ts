@@ -69,6 +69,7 @@ export async function failJob(
            AND status = 'running'
            AND locked_by = $2
            AND cancel_requested_at IS NOT NULL
+           AND lease_expires_at > clock_timestamp()
          RETURNING job_id`,
                 [jobId, workerId],
             );
