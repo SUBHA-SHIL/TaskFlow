@@ -7,7 +7,8 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "dev": "node --env-file=../../.env --import tsx --watch src/index.ts",
-    "start": "node --env-file=../../.env dist/index.js"
+    "start": "node --env-file=../../.env dist/index.js",
+    "test:recurring-schedule": "node --env-file=../../.env --import tsx scripts/test-recurring-schedule.ts"
   },
   "dependencies": {
     "@taskflow/database": "^1.0.0",
