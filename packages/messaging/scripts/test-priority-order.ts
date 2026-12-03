@@ -14,8 +14,7 @@ if (!username || !password) {
 }
 
 const url =
-  `amqp://${encodeURIComponent(username)}` +
-  `:${encodeURIComponent(password)}@127.0.0.1:5672`;
+  `amqp://${encodeURIComponent(username)}` + `:${encodeURIComponent(password)}@127.0.0.1:5672`;
 
 const exchange = `taskflow.priority.test.${randomUUID()}`;
 const queue = `${exchange}.queue`;
@@ -26,8 +25,7 @@ const expectedPriorities = [10, 7, 3, 1];
 async function main(): Promise<void> {
   const connection = await createRabbitMQConnection(url);
   const consumerChannel = await createRabbitMQChannel(connection);
-  const publisherChannel =
-    await createRabbitMQConfirmChannel(connection);
+  const publisherChannel = await createRabbitMQConfirmChannel(connection);
 
   try {
     await consumerChannel.assertExchange(exchange, 'direct', {
@@ -59,7 +57,7 @@ async function main(): Promise<void> {
           persistent: false,
           contentType: 'application/json',
           priority,
-        },
+        }
       );
 
       if (!accepted) {
@@ -87,9 +85,7 @@ async function main(): Promise<void> {
         if (!message) return;
 
         try {
-          const payload = JSON.parse(
-            message.content.toString(),
-          ) as { priority: number };
+          const payload = JSON.parse(message.content.toString()) as { priority: number };
 
           receivedPriorities.push(payload.priority);
 
@@ -105,7 +101,7 @@ async function main(): Promise<void> {
           throw error;
         }
       },
-      { noAck: false },
+      { noAck: false }
     );
 
     let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -114,12 +110,7 @@ async function main(): Promise<void> {
       await Promise.race([
         completed,
         new Promise<never>((_, reject) => {
-          timeout = setTimeout(
-            () => reject(
-              new Error('Priority delivery test timed out'),
-            ),
-            10000,
-          );
+          timeout = setTimeout(() => reject(new Error('Priority delivery test timed out')), 10000);
         }),
       ]);
     } finally {
@@ -130,10 +121,7 @@ async function main(): Promise<void> {
     console.log('Expected:', expectedPriorities);
     console.log('Received:', receivedPriorities);
 
-    if (
-      JSON.stringify(receivedPriorities) !==
-      JSON.stringify(expectedPriorities)
-    ) {
+    if (JSON.stringify(receivedPriorities) !== JSON.stringify(expectedPriorities)) {
       throw new Error('RabbitMQ priority ordering test failed');
     }
 

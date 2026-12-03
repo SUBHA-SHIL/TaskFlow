@@ -1,17 +1,10 @@
-
 import { pool } from '@taskflow/database';
 
 export const JOB_LEASE_DURATION_SECONDS = 60;
 
-export type LeaseRenewalResult =
-  | 'renewed'
-  | 'cancellation_requested'
-  | 'ownership_lost';
+export type LeaseRenewalResult = 'renewed' | 'cancellation_requested' | 'ownership_lost';
 
-export async function renewJobLease(
-  jobId: string,
-  workerId: string,
-): Promise<LeaseRenewalResult> {
+export async function renewJobLease(jobId: string, workerId: string): Promise<LeaseRenewalResult> {
   // Renew only if the worker still owns the job
   // and no cancellation has been requested.
   const renewalResult = await pool.query(
@@ -26,7 +19,7 @@ export async function renewJobLease(
        AND lease_expires_at > clock_timestamp()
        AND cancel_requested_at IS NULL
      RETURNING job_id`,
-    [jobId, workerId, JOB_LEASE_DURATION_SECONDS],
+    [jobId, workerId, JOB_LEASE_DURATION_SECONDS]
   );
 
   if (renewalResult.rowCount === 1) {
@@ -43,7 +36,7 @@ export async function renewJobLease(
        AND locked_by = $2
        AND lease_expires_at > clock_timestamp()
        AND cancel_requested_at IS NOT NULL`,
-    [jobId, workerId],
+    [jobId, workerId]
   );
 
   if (cancellationResult.rowCount === 1) {
@@ -53,14 +46,11 @@ export async function renewJobLease(
   return 'ownership_lost';
 }
 
-export type CancellationCheckResult =
-  | 'active'
-  | 'cancellation_requested'
-  | 'ownership_lost';
+export type CancellationCheckResult = 'active' | 'cancellation_requested' | 'ownership_lost';
 
 export async function checkJobCancellation(
   jobId: string,
-  workerId: string,
+  workerId: string
 ): Promise<CancellationCheckResult> {
   const result = await pool.query<{
     cancel_requested_at: Date | null;
@@ -71,7 +61,7 @@ export async function checkJobCancellation(
        AND status = 'running'
        AND locked_by = $2
        AND lease_expires_at > clock_timestamp()`,
-    [jobId, workerId],
+    [jobId, workerId]
   );
 
   const job = result.rows[0];

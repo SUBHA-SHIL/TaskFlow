@@ -13,6 +13,7 @@
     "test:integration:retry-priority": "npm run test:retry-priority --workspace=@taskflow/messaging",
     "test:integration:delayed-scheduling": "npm run test:delayed-scheduling --workspace=@taskflow/dispatcher",
     "test:integration:recurring-schedule": "npm run test:recurring-schedule --workspace=@taskflow/scheduler",
+    "test:integration:recurring-schedules": "npm run test:recurring-schedules --workspace=@taskflow/api",
     "typecheck": "npm run build -w @taskflow/config && npm run build -w @taskflow/shared && npm run build -w @taskflow/database && npm run build -w @taskflow/messaging && npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "format": "prettier --write .",

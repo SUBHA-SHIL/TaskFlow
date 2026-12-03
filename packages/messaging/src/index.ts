@@ -13,7 +13,7 @@ export {
   RETRY_QUEUE,
   RETRY_ROUTING_KEY,
   RETRY_DELAY_MS,
-  MAX_INFRASTRUCTURE_RETRIES
+  MAX_INFRASTRUCTURE_RETRIES,
 } from './queue.js';
 export { publishJob } from './publisher.js';
 export { consumeJobs } from './consumer.js';
@@ -21,7 +21,4 @@ export { publishRetry } from './retry-publisher.js';
 
 export type { JobMessage } from './publisher.js';
 
-export type {
-  JobMessageHandler,
-  JobConsumer,
-} from './consumer.js';
+export type { JobMessageHandler, JobConsumer } from './consumer.js';

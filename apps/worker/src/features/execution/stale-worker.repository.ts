@@ -13,7 +13,7 @@ export async function markStaleWorkersLost(): Promise<number> {
        AND last_heartbeat_at <
            clock_timestamp() - ($1 * INTERVAL '1 second')
      RETURNING worker_id, worker_name`,
-    [STALE_WORKER_THRESHOLD_SECONDS],
+    [STALE_WORKER_THRESHOLD_SECONDS]
   );
 
   if (result.rowCount && result.rowCount > 0) {

@@ -1,24 +1,14 @@
-
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
-import type {
-  Channel,
-  ConfirmChannel,
-  ConsumeMessage,
-} from 'amqplib';
+import type { Channel, ConfirmChannel, ConsumeMessage } from 'amqplib';
 
-import {
-  pool,
-  closeDatabaseConnection,
-} from '@taskflow/database';
+import { pool, closeDatabaseConnection } from '@taskflow/database';
 
 import { consumeJobs } from '@taskflow/messaging';
 
 import { executeJob } from '../src/features/execution/job-execution.service.js';
-import {
-  registerHandler,
-} from '../src/features/handlers/handler.registry.js';
+import { registerHandler } from '../src/features/handlers/handler.registry.js';
 
 async function main(): Promise<void> {
   const jobId = randomUUID();
@@ -44,13 +34,9 @@ async function main(): Promise<void> {
   let acknowledgementCount = 0;
   let rejectionCount = 0;
 
-  let messageCallback:
-    | ((message: ConsumeMessage | null) => void)
-    | undefined;
+  let messageCallback: ((message: ConsumeMessage | null) => void) | undefined;
 
-  let consumer:
-    | Awaited<ReturnType<typeof consumeJobs>>
-    | undefined;
+  let consumer: Awaited<ReturnType<typeof consumeJobs>> | undefined;
 
   try {
     // Register the worker.
@@ -60,7 +46,7 @@ async function main(): Promise<void> {
       )
       VALUES ($1, 'duplicate-ack-test-worker', 'test-host',
               'active', NOW())`,
-      [workerId],
+      [workerId]
     );
 
     // Create one eligible job.
@@ -71,7 +57,7 @@ async function main(): Promise<void> {
       )
       VALUES ($1, 'duplicate_ack_test', '{}'::jsonb,
               'pending', 0, 0, 3, NOW())`,
-      [jobId],
+      [jobId]
     );
 
     // Register a handler that waits until released.
@@ -88,10 +74,7 @@ async function main(): Promise<void> {
     const fakeChannel = {
       prefetch: async () => undefined,
 
-      consume: async (
-        _queue: string,
-        callback: (message: ConsumeMessage | null) => void,
-      ) => {
+      consume: async (_queue: string, callback: (message: ConsumeMessage | null) => void) => {
         messageCallback = callback;
 
         return {
@@ -99,7 +82,7 @@ async function main(): Promise<void> {
         };
       },
 
-      ack: (_message: ConsumeMessage) => {
+      ack: () => {
         acknowledgementCount++;
 
         if (acknowledgementCount === 1) {
@@ -114,8 +97,7 @@ async function main(): Promise<void> {
       cancel: async () => undefined,
     } as unknown as Channel;
 
-    const fakeRetryPublisher =
-      {} as unknown as ConfirmChannel;
+    const fakeRetryPublisher = {} as unknown as ConfirmChannel;
 
     consumer = await consumeJobs(
       fakeChannel,
@@ -126,7 +108,7 @@ async function main(): Promise<void> {
       2,
       (error) => {
         throw error;
-      },
+      }
     );
 
     assert.ok(messageCallback);
@@ -136,7 +118,7 @@ async function main(): Promise<void> {
         JSON.stringify({
           jobId,
           jobType: 'duplicate_ack_test',
-        }),
+        })
       ),
       properties: {
         headers: {},
@@ -163,13 +145,9 @@ async function main(): Promise<void> {
     assert.equal(rejectionCount, 0);
     assert.equal(handlerExecutionCount, 1);
 
-    console.log(
-      'PASS: duplicate delivery was acknowledged.',
-    );
+    console.log('PASS: duplicate delivery was acknowledged.');
 
-    console.log(
-      'PASS: duplicate delivery did not execute the handler.',
-    );
+    console.log('PASS: duplicate delivery did not execute the handler.');
 
     // Allow the original execution to finish.
     releaseHandler();
@@ -184,7 +162,7 @@ async function main(): Promise<void> {
       `SELECT status, attempts, total_attempts, locked_by
        FROM jobs
        WHERE job_id = $1`,
-      [jobId],
+      [jobId]
     );
 
     assert.equal(jobResult.rowCount, 1);
@@ -197,7 +175,7 @@ async function main(): Promise<void> {
       `SELECT COUNT(*)::integer AS count
        FROM job_attempts
        WHERE job_id = $1`,
-      [jobId],
+      [jobId]
     );
 
     assert.equal(attemptResult.rows[0].count, 1);
@@ -216,30 +194,15 @@ async function main(): Promise<void> {
       await consumer.stop();
     }
 
-    await pool.query(
-      'DELETE FROM outbox_events WHERE aggregate_id = $1',
-      [jobId],
-    );
+    await pool.query('DELETE FROM outbox_events WHERE aggregate_id = $1', [jobId]);
 
-    await pool.query(
-      'DELETE FROM job_events WHERE job_id = $1',
-      [jobId],
-    );
+    await pool.query('DELETE FROM job_events WHERE job_id = $1', [jobId]);
 
-    await pool.query(
-      'DELETE FROM job_attempts WHERE job_id = $1',
-      [jobId],
-    );
+    await pool.query('DELETE FROM job_attempts WHERE job_id = $1', [jobId]);
 
-    await pool.query(
-      'DELETE FROM jobs WHERE job_id = $1',
-      [jobId],
-    );
+    await pool.query('DELETE FROM jobs WHERE job_id = $1', [jobId]);
 
-    await pool.query(
-      'DELETE FROM workers WHERE worker_id = $1',
-      [workerId],
-    );
+    await pool.query('DELETE FROM workers WHERE worker_id = $1', [workerId]);
 
     await closeDatabaseConnection();
 
@@ -248,10 +211,7 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error(
-    'Duplicate message acknowledgement test failed:',
-    error,
-  );
+  console.error('Duplicate message acknowledgement test failed:', error);
 
   process.exitCode = 1;
 });

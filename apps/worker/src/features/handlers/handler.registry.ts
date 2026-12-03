@@ -2,10 +2,7 @@ import type { JobHandler } from './handler.types.js';
 
 const handlers = new Map<string, JobHandler>();
 
-export function registerHandler(
-  jobType: string,
-  handler: JobHandler,
-): void {
+export function registerHandler(jobType: string, handler: JobHandler): void {
   const normalizedJobType = jobType.trim();
 
   if (!normalizedJobType) {
@@ -13,17 +10,13 @@ export function registerHandler(
   }
 
   if (handlers.has(normalizedJobType)) {
-    throw new Error(
-      `Handler already registered for job type: ${normalizedJobType}`,
-    );
+    throw new Error(`Handler already registered for job type: ${normalizedJobType}`);
   }
 
   handlers.set(normalizedJobType, handler);
 }
 
-export function getHandler(
-  jobType: string,
-): JobHandler | undefined {
+export function getHandler(jobType: string): JobHandler | undefined {
   return handlers.get(jobType);
 }
 

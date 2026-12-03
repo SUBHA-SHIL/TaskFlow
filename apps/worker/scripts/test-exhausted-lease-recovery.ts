@@ -1,11 +1,7 @@
-
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
-import {
-  pool,
-  closeDatabaseConnection,
-} from '@taskflow/database';
+import { pool, closeDatabaseConnection } from '@taskflow/database';
 
 import { recoverExpiredJobs } from '../src/features/recovery/lease-recovery.repository.js';
 
@@ -23,7 +19,7 @@ async function main(): Promise<void> {
         last_heartbeat_at
       )
       VALUES ($1, $2, $3, 'active', NOW())`,
-      [workerId, 'exhausted-recovery-test', 'test-host'],
+      [workerId, 'exhausted-recovery-test', 'test-host']
     );
 
     await pool.query(
@@ -51,7 +47,7 @@ async function main(): Promise<void> {
         NOW() - INTERVAL '2 minutes',
         NOW() - INTERVAL '1 minute'
       )`,
-      [jobId, workerId],
+      [jobId, workerId]
     );
 
     await pool.query(
@@ -62,7 +58,7 @@ async function main(): Promise<void> {
         status
       )
       VALUES ($1, $2, 3, 'running')`,
-      [jobId, workerId],
+      [jobId, workerId]
     );
 
     console.log('Test records created:', { jobId, workerId });
@@ -83,7 +79,7 @@ async function main(): Promise<void> {
         last_error
       FROM jobs
       WHERE job_id = $1`,
-      [jobId],
+      [jobId]
     );
 
     assert.equal(jobResult.rowCount, 1);
@@ -103,7 +99,7 @@ async function main(): Promise<void> {
       `SELECT status, error_message, finished_at
        FROM job_attempts
        WHERE job_id = $1 AND attempt_number = 3`,
-      [jobId],
+      [jobId]
     );
 
     assert.equal(attemptResult.rowCount, 1);
@@ -117,7 +113,7 @@ async function main(): Promise<void> {
        FROM outbox_events
        WHERE aggregate_id = $1
          AND event_type = 'job.retry_scheduled'`,
-      [jobId],
+      [jobId]
     );
 
     assert.equal(outboxResult.rowCount, 0);
@@ -127,15 +123,13 @@ async function main(): Promise<void> {
       `SELECT event_type, new_status
        FROM job_events
        WHERE job_id = $1`,
-      [jobId],
+      [jobId]
     );
 
     assert.ok(
       eventResult.rows.some(
-        (event) =>
-          event.event_type === 'job.lease_expired' &&
-          event.new_status === 'dead',
-      ),
+        (event) => event.event_type === 'job.lease_expired' && event.new_status === 'dead'
+      )
     );
 
     assert.ok(recoveredCount >= 1);
@@ -147,20 +141,11 @@ async function main(): Promise<void> {
     console.log('PASS: no retry outbox event was created.');
     console.log('PASS: lease-expired event was recorded.');
   } finally {
-    await pool.query(
-      'DELETE FROM outbox_events WHERE aggregate_id = $1',
-      [jobId],
-    );
+    await pool.query('DELETE FROM outbox_events WHERE aggregate_id = $1', [jobId]);
 
-    await pool.query(
-      'DELETE FROM jobs WHERE job_id = $1',
-      [jobId],
-    );
+    await pool.query('DELETE FROM jobs WHERE job_id = $1', [jobId]);
 
-    await pool.query(
-      'DELETE FROM workers WHERE worker_id = $1',
-      [workerId],
-    );
+    await pool.query('DELETE FROM workers WHERE worker_id = $1', [workerId]);
 
     await closeDatabaseConnection();
     console.log('Test cleanup completed.');

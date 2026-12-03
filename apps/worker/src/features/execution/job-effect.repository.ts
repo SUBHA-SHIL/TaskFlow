@@ -1,8 +1,4 @@
-
-import {
-  withTransaction,
-  type PoolClient,
-} from '@taskflow/database';
+import { withTransaction, type PoolClient } from '@taskflow/database';
 
 export interface JobEffectResult<T> {
   executed: boolean;
@@ -12,7 +8,7 @@ export interface JobEffectResult<T> {
 export async function executeIdempotentEffect<T>(
   jobId: string,
   effectKey: string,
-  operation: (client: PoolClient) => Promise<T>,
+  operation: (client: PoolClient) => Promise<T>
 ): Promise<JobEffectResult<T>> {
   return withTransaction(async (client) => {
     const insertResult = await client.query(
@@ -25,7 +21,7 @@ export async function executeIdempotentEffect<T>(
       ON CONFLICT (job_id, effect_key)
       DO NOTHING
       RETURNING effect_id`,
-      [jobId, effectKey],
+      [jobId, effectKey]
     );
 
     if (insertResult.rows.length === 0) {
@@ -34,13 +30,11 @@ export async function executeIdempotentEffect<T>(
          FROM job_effects
          WHERE job_id = $1
            AND effect_key = $2`,
-        [jobId, effectKey],
+        [jobId, effectKey]
       );
 
       if (existingResult.rows.length === 0) {
-        throw new Error(
-          `Unable to retrieve existing effect: ${effectKey}`,
-        );
+        throw new Error(`Unable to retrieve existing effect: ${effectKey}`);
       }
 
       return {
@@ -55,19 +49,14 @@ export async function executeIdempotentEffect<T>(
     const serializedResult = JSON.stringify(result);
 
     if (serializedResult === undefined) {
-      throw new Error(
-        `Effect result is not JSON-serializable: ${effectKey}`,
-      );
+      throw new Error(`Effect result is not JSON-serializable: ${effectKey}`);
     }
 
     await client.query(
       `UPDATE job_effects
        SET result = $1::jsonb
        WHERE effect_id = $2`,
-      [
-        serializedResult,
-        insertResult.rows[0].effect_id,
-      ],
+      [serializedResult, insertResult.rows[0].effect_id]
     );
 
     return {

@@ -20,7 +20,6 @@ export type JobExecutionResult =
   | { status: 'dead' }
   | { status: 'ownership_lost' };
 
-
 const CANCELLATION_CHECK_INTERVAL_MS = 1_000;
 
 function startLeaseRenewal(jobId: string, workerId: string) {
@@ -33,7 +32,7 @@ function startLeaseRenewal(jobId: string, workerId: string) {
 
   async function handleStateChange(
     result: LeaseRenewalResult | CancellationCheckResult,
-    source: string,
+    source: string
   ): Promise<void> {
     if (result === 'active' || result === 'renewed') {
       return;
@@ -49,8 +48,8 @@ function startLeaseRenewal(jobId: string, workerId: string) {
       new Error(
         result === 'cancellation_requested'
           ? `Cancellation requested for job ${jobId}`
-          : `Lease ownership lost for job ${jobId}`,
-      ),
+          : `Lease ownership lost for job ${jobId}`
+      )
     );
 
     if (source === 'lease renewal') {
@@ -74,9 +73,7 @@ function startLeaseRenewal(jobId: string, workerId: string) {
       } catch (error) {
         state = 'ownership_lost';
 
-        controller.abort(
-          error instanceof Error ? error : new Error(String(error)),
-        );
+        controller.abort(error instanceof Error ? error : new Error(String(error)));
 
         console.error('Job lease renewal failed:', {
           jobId,
@@ -101,9 +98,7 @@ function startLeaseRenewal(jobId: string, workerId: string) {
       } catch (error) {
         state = 'ownership_lost';
 
-        controller.abort(
-          error instanceof Error ? error : new Error(String(error)),
-        );
+        controller.abort(error instanceof Error ? error : new Error(String(error)));
 
         console.error('Job cancellation check failed:', {
           jobId,
@@ -123,11 +118,8 @@ function startLeaseRenewal(jobId: string, workerId: string) {
       clearInterval(renewalTimer);
       clearInterval(cancellationTimer);
 
-      const pendingOperations = [
-        renewalInFlight,
-        cancellationCheckInFlight,
-      ].filter(
-        (operation): operation is Promise<void> => operation !== null,
+      const pendingOperations = [renewalInFlight, cancellationCheckInFlight].filter(
+        (operation): operation is Promise<void> => operation !== null
       );
 
       await Promise.all(pendingOperations);
@@ -137,22 +129,13 @@ function startLeaseRenewal(jobId: string, workerId: string) {
   };
 }
 
-
-async function persistCancellation(
-  jobId: string,
-  workerId: string,
-): Promise<JobExecutionResult> {
+async function persistCancellation(jobId: string, workerId: string): Promise<JobExecutionResult> {
   const cancelled = await cancelRunningJob(jobId, workerId);
 
-  return cancelled
-    ? { status: 'cancelled' }
-    : { status: 'ownership_lost' };
+  return cancelled ? { status: 'cancelled' } : { status: 'ownership_lost' };
 }
 
-export async function executeJob(
-  jobId: string,
-  workerId: string,
-): Promise<JobExecutionResult> {
+export async function executeJob(jobId: string, workerId: string): Promise<JobExecutionResult> {
   // 1. Atomically claim the job.
   const job = await claimJob(jobId, workerId);
 
@@ -168,7 +151,7 @@ export async function executeJob(
     const failure = await failJob(
       job.jobId,
       workerId,
-      new Error(`No handler registered for job type: ${job.jobType}`),
+      new Error(`No handler registered for job type: ${job.jobType}`)
     );
 
     if (!failure) {
@@ -244,11 +227,7 @@ export async function executeJob(
   }
 
   // 8. Persist the successful result.
-  const completion = await completeJob(
-    job.jobId,
-    workerId,
-    result,
-  );
+  const completion = await completeJob(job.jobId, workerId, result);
 
   if (completion === 'ownership_lost') {
     return { status: 'ownership_lost' };

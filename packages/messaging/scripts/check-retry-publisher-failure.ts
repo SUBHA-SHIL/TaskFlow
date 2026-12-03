@@ -1,4 +1,3 @@
-
 import {
   assertTaskQueue,
   consumeJobs,
@@ -17,8 +16,7 @@ if (!username || !password) {
 }
 
 const url =
-  `amqp://${encodeURIComponent(username)}` +
-  `:${encodeURIComponent(password)}@127.0.0.1:5672`;
+  `amqp://${encodeURIComponent(username)}` + `:${encodeURIComponent(password)}@127.0.0.1:5672`;
 
 const TEST_JOB_ID = '44444444-4444-4444-8444-444444444444';
 
@@ -26,14 +24,10 @@ async function main(): Promise<void> {
   const connection = await createRabbitMQConnection(url);
 
   const consumerChannel = await createRabbitMQChannel(connection);
-  const publisherChannel =
-    await createRabbitMQConfirmChannel(connection);
-  const retryPublisherChannel =
-    await createRabbitMQConfirmChannel(connection);
+  const publisherChannel = await createRabbitMQConfirmChannel(connection);
+  const retryPublisherChannel = await createRabbitMQConfirmChannel(connection);
 
-  let consumer:
-    | Awaited<ReturnType<typeof consumeJobs>>
-    | undefined;
+  let consumer: Awaited<ReturnType<typeof consumeJobs>> | undefined;
 
   let consumerChannelClosed = false;
   let retryPublisherChannelClosed = false;
@@ -47,7 +41,7 @@ async function main(): Promise<void> {
 
     if (queueState.messageCount !== 0) {
       throw new Error(
-        `Main queue must be empty before this test. Found ${queueState.messageCount} messages.`,
+        `Main queue must be empty before this test. Found ${queueState.messageCount} messages.`
       );
     }
 
@@ -72,7 +66,7 @@ async function main(): Promise<void> {
       (error) => {
         console.log('Fatal retry-publishing error received:', error);
         resolveFatalError();
-      },
+      }
     );
 
     // Simulate retry publisher failure.
@@ -95,10 +89,7 @@ async function main(): Promise<void> {
       await Promise.race([
         fatalError,
         new Promise<never>((_, reject) => {
-          timeout = setTimeout(
-            () => reject(new Error('Fatal-error callback timed out')),
-            10000,
-          );
+          timeout = setTimeout(() => reject(new Error('Fatal-error callback timed out')), 10000);
         }),
       ]);
     } finally {
@@ -109,9 +100,7 @@ async function main(): Promise<void> {
     await consumer.waitForInFlight();
 
     if (handlerAttempts !== 1) {
-      throw new Error(
-        `Expected one handler execution, received ${handlerAttempts}`,
-      );
+      throw new Error(`Expected one handler execution, received ${handlerAttempts}`);
     }
 
     console.log('Fatal-error callback verified.');
@@ -122,24 +111,16 @@ async function main(): Promise<void> {
 
     console.log('Consumer channel closed.');
 
-    const verificationChannel =
-      await createRabbitMQChannel(connection);
+    const verificationChannel = await createRabbitMQChannel(connection);
 
     try {
-      const requeuedMessage = await verificationChannel.get(
-        TASK_QUEUE,
-        { noAck: true },
-      );
+      const requeuedMessage = await verificationChannel.get(TASK_QUEUE, { noAck: true });
 
       if (!requeuedMessage) {
-        throw new Error(
-          'Original message was not requeued after consumer channel closure.',
-        );
+        throw new Error('Original message was not requeued after consumer channel closure.');
       }
 
-      const payload: unknown = JSON.parse(
-        requeuedMessage.content.toString(),
-      );
+      const payload: unknown = JSON.parse(requeuedMessage.content.toString());
 
       if (
         typeof payload !== 'object' ||
@@ -150,15 +131,10 @@ async function main(): Promise<void> {
         throw new Error('Unexpected requeued message payload.');
       }
 
-      const retryCount =
-        requeuedMessage.properties.headers?.[
-        'x-taskflow-retry-count'
-        ];
+      const retryCount = requeuedMessage.properties.headers?.['x-taskflow-retry-count'];
 
       if (retryCount !== undefined) {
-        throw new Error(
-          'Original message unexpectedly contains a retry-count header.',
-        );
+        throw new Error('Original message unexpectedly contains a retry-count header.');
       }
 
       console.log('Original message successfully requeued.');

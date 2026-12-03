@@ -1,23 +1,14 @@
 import { setTimeout as delay } from 'node:timers/promises';
-import type {
-  JobHandler,
-  JobHandlerContext,
-} from './handler.types.js';
+import type { JobHandler, JobHandlerContext } from './handler.types.js';
 
 export const sendEmailHandler: JobHandler = async (
   payload: Record<string, unknown>,
-  context: JobHandlerContext,
+  context: JobHandlerContext
 ) => {
   const { to, subject, body } = payload;
 
-  if (
-    typeof to !== 'string' ||
-    typeof subject !== 'string' ||
-    typeof body !== 'string'
-  ) {
-    throw new Error(
-      'Invalid email payload: to, subject, and body must be strings',
-    );
+  if (typeof to !== 'string' || typeof subject !== 'string' || typeof body !== 'string') {
+    throw new Error('Invalid email payload: to, subject, and body must be strings');
   }
 
   console.log('Processing email job:', {

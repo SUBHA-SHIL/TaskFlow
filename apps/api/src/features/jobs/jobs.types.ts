@@ -2,7 +2,7 @@ export interface CreateJobResponse {
   jobId: string;
   status: GetJobResponse['status'];
   jobType: string;
-  runAt: string,
+  runAt: string;
   createdAt: string;
 }
 

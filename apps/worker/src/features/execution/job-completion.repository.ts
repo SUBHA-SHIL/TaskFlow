@@ -1,14 +1,11 @@
 import { withTransaction } from '@taskflow/database';
 
-export type JobCompletionResult =
-  | 'completed'
-  | 'cancellation_requested'
-  | 'ownership_lost';
+export type JobCompletionResult = 'completed' | 'cancellation_requested' | 'ownership_lost';
 
 export async function completeJob(
   jobId: string,
   workerId: string,
-  result: unknown,
+  result: unknown
 ): Promise<JobCompletionResult> {
   return withTransaction(async (client) => {
     // Verify ownership and retrieve the cancellation state.
@@ -24,7 +21,7 @@ export async function completeJob(
          AND locked_by = $2
          AND lease_expires_at > clock_timestamp()
        FOR UPDATE`,
-      [jobId, workerId],
+      [jobId, workerId]
     );
 
     const job = jobResult.rows[0];
@@ -56,13 +53,11 @@ export async function completeJob(
          AND locked_by = $2
          AND lease_expires_at > clock_timestamp()
          AND cancel_requested_at IS NULL`,
-      [jobId, workerId, serializedResult],
+      [jobId, workerId, serializedResult]
     );
 
     if (updateResult.rowCount !== 1) {
-      throw new Error(
-        `Worker ${workerId} lost ownership of job ${jobId}`,
-      );
+      throw new Error(`Worker ${workerId} lost ownership of job ${jobId}`);
     }
 
     // Complete the corresponding lifetime execution attempt.
@@ -76,13 +71,11 @@ export async function completeJob(
          AND worker_id = $2
          AND attempt_number = $4
          AND status = 'running'`,
-      [jobId, workerId, serializedResult, job.total_attempts],
+      [jobId, workerId, serializedResult, job.total_attempts]
     );
 
     if (attemptResult.rowCount !== 1) {
-      throw new Error(
-        `Could not complete attempt ${job.total_attempts} for job ${jobId}`,
-      );
+      throw new Error(`Could not complete attempt ${job.total_attempts} for job ${jobId}`);
     }
 
     // Record the completed lifecycle transition.
@@ -108,7 +101,7 @@ export async function completeJob(
            'retryCycleAttempt', $4::integer
          )
        )`,
-      [jobId, workerId, job.total_attempts, job.attempts],
+      [jobId, workerId, job.total_attempts, job.attempts]
     );
 
     return 'completed';

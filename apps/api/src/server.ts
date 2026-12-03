@@ -10,9 +10,7 @@ async function startServer(): Promise<void> {
       host: env.HOST,
     });
 
-    app.log.info(
-      `TaskFlow API running at http://${env.HOST}:${env.PORT}`,
-    );
+    app.log.info(`TaskFlow API running at http://${env.HOST}:${env.PORT}`);
   } catch (error) {
     app.log.error(error, 'Failed to start TaskFlow API');
     process.exitCode = 1;

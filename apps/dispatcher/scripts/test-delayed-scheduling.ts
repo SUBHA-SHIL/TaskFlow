@@ -1,4 +1,3 @@
-
 import { randomUUID } from 'node:crypto';
 
 import { pool } from '@taskflow/database';
@@ -26,28 +25,18 @@ if (!username || !password) {
 }
 
 const rabbitMQUrl =
-  `amqp://${encodeURIComponent(username)}:` +
-  `${encodeURIComponent(password)}@127.0.0.1:5672`;
+  `amqp://${encodeURIComponent(username)}:` + `${encodeURIComponent(password)}@127.0.0.1:5672`;
 
-let connection:
-  | Awaited<ReturnType<typeof createRabbitMQConnection>>
-  | undefined;
+let connection: Awaited<ReturnType<typeof createRabbitMQConnection>> | undefined;
 
-let consumerChannel:
-  | Awaited<ReturnType<typeof createRabbitMQChannel>>
-  | undefined;
+let consumerChannel: Awaited<ReturnType<typeof createRabbitMQChannel>> | undefined;
 
-let publisherChannel:
-  | Awaited<ReturnType<typeof createRabbitMQConfirmChannel>>
-  | undefined;
+let publisherChannel: Awaited<ReturnType<typeof createRabbitMQConfirmChannel>> | undefined;
 
 let inserted = false;
 let messageConsumed = false;
 
-function assert(
-  condition: boolean,
-  message: string,
-): asserts condition {
+function assert(condition: boolean, message: string): asserts condition {
   if (!condition) {
     throw new Error(message);
   }
@@ -69,12 +58,12 @@ async function main(): Promise<void> {
 
     assert(
       queueState.messageCount === 0,
-      `Expected an empty queue, found ${queueState.messageCount} messages.`,
+      `Expected an empty queue, found ${queueState.messageCount} messages.`
     );
 
     assert(
       queueState.consumerCount === 0,
-      `Expected zero consumers, found ${queueState.consumerCount}.`,
+      `Expected zero consumers, found ${queueState.consumerCount}.`
     );
 
     const pendingEvents = await pool.query<{ count: number }>(
@@ -82,12 +71,12 @@ async function main(): Promise<void> {
       SELECT COUNT(*)::int AS count
       FROM outbox_events
       WHERE status IN ('pending', 'processing')
-      `,
+      `
     );
 
     assert(
       pendingEvents.rows[0]!.count === 0,
-      'Existing pending or processing outbox events detected. Aborting test.',
+      'Existing pending or processing outbox events detected. Aborting test.'
     );
 
     const scheduledAt = new Date(Date.now() + TEST_DELAY_MS);
@@ -113,12 +102,7 @@ async function main(): Promise<void> {
         )
         VALUES ($1, $2, $3::jsonb, 'pending', 5, $4, $4)
         `,
-        [
-          jobId,
-          jobType,
-          JSON.stringify({ test: true }),
-          scheduledAt.toISOString(),
-        ],
+        [jobId, jobType, JSON.stringify({ test: true }), scheduledAt.toISOString()]
       );
 
       await client.query(
@@ -132,11 +116,7 @@ async function main(): Promise<void> {
         )
         VALUES ('job', $1, 'job.created', $2::jsonb, $3)
         `,
-        [
-          jobId,
-          JSON.stringify({ jobId }),
-          scheduledAt.toISOString(),
-        ],
+        [jobId, JSON.stringify({ jobId }), scheduledAt.toISOString()]
       );
 
       await client.query('COMMIT');
@@ -150,15 +130,11 @@ async function main(): Promise<void> {
 
     console.log('Checking dispatcher before scheduled time...');
 
-    const earlyPublishedCount = await publishPendingOutboxEvents(
-      publisherChannel,
-      dispatcherId,
-      1,
-    );
+    const earlyPublishedCount = await publishPendingOutboxEvents(publisherChannel, dispatcherId, 1);
 
     assert(
       earlyPublishedCount === 0,
-      `Dispatcher published ${earlyPublishedCount} event(s) before scheduled time.`,
+      `Dispatcher published ${earlyPublishedCount} event(s) before scheduled time.`
     );
 
     const earlyStatus = await pool.query<{ status: string }>(
@@ -167,45 +143,35 @@ async function main(): Promise<void> {
       FROM outbox_events
       WHERE aggregate_id = $1
       `,
-      [jobId],
+      [jobId]
     );
 
     assert(
       earlyStatus.rows[0]?.status === 'pending',
-      `Expected pending status before scheduled time, received ${earlyStatus.rows[0]?.status}.`,
+      `Expected pending status before scheduled time, received ${earlyStatus.rows[0]?.status}.`
     );
 
     const earlyQueueState = await consumerChannel.checkQueue(TASK_QUEUE);
 
     assert(
       earlyQueueState.messageCount === 0,
-      'A message reached RabbitMQ before the scheduled time.',
+      'A message reached RabbitMQ before the scheduled time.'
     );
 
     console.log('PASS: Job was not published early.');
 
-    const remainingDelay =
-      scheduledAt.getTime() - Date.now() + 1_500;
+    const remainingDelay = scheduledAt.getTime() - Date.now() + 1_500;
 
     if (remainingDelay > 0) {
-      console.log(
-        `Waiting ${remainingDelay} ms for the scheduled time...`,
-      );
+      console.log(`Waiting ${remainingDelay} ms for the scheduled time...`);
       await sleep(remainingDelay);
     }
 
     console.log('Checking dispatcher after scheduled time...');
 
-    const publishedCount = await publishPendingOutboxEvents(
-      publisherChannel,
-      dispatcherId,
-      1,
-    );
+    const publishedCount = await publishPendingOutboxEvents(publisherChannel, dispatcherId, 1);
 
-    assert(
-      publishedCount === 1,
-      `Expected one published event, received ${publishedCount}.`,
-    );
+    assert(publishedCount === 1, `Expected one published event, received ${publishedCount}.`);
 
     const publishedStatus = await pool.query<{ status: string }>(
       `
@@ -213,19 +179,19 @@ async function main(): Promise<void> {
       FROM outbox_events
       WHERE aggregate_id = $1
       `,
-      [jobId],
+      [jobId]
     );
 
     assert(
       publishedStatus.rows[0]?.status === 'published',
-      'Outbox event was not marked as published.',
+      'Outbox event was not marked as published.'
     );
 
     const queueAfterPublish = await consumerChannel.checkQueue(TASK_QUEUE);
 
     assert(
       queueAfterPublish.messageCount === 1,
-      `Expected one RabbitMQ message, found ${queueAfterPublish.messageCount}.`,
+      `Expected one RabbitMQ message, found ${queueAfterPublish.messageCount}.`
     );
 
     const message = await consumerChannel.get(TASK_QUEUE, {
@@ -293,13 +259,10 @@ async function main(): Promise<void> {
           WHERE aggregate_type = 'job'
             AND aggregate_id = $1
           `,
-          [jobId],
+          [jobId]
         );
 
-        await pool.query(
-          `DELETE FROM jobs WHERE job_id = $1`,
-          [jobId],
-        );
+        await pool.query(`DELETE FROM jobs WHERE job_id = $1`, [jobId]);
 
         console.log('Temporary test records cleaned up.');
       } catch (error) {

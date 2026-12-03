@@ -1,9 +1,7 @@
 import { z } from 'zod';
 
 const envSchema = z.object({
-  NODE_ENV: z
-    .enum(['development', 'production', 'test'])
-    .default('development'),
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
 
   HOST: z.string().default('127.0.0.1'),
 
@@ -13,9 +11,7 @@ const envSchema = z.object({
 const result = envSchema.safeParse(process.env);
 
 if (!result.success) {
-  throw new Error(
-    `Invalid environment configuration: ${result.error.message}`,
-  );
+  throw new Error(`Invalid environment configuration: ${result.error.message}`);
 }
 
 export const env = result.data;

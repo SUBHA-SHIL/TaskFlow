@@ -11,5 +11,5 @@ export interface JobHandlerContext {
 
 export type JobHandler = (
   payload: Record<string, unknown>,
-  context: JobHandlerContext,
+  context: JobHandlerContext
 ) => Promise<unknown>;

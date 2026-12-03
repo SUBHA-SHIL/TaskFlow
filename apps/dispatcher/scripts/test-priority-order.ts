@@ -26,12 +26,7 @@ async function main(): Promise<void> {
         )
         VALUES ($1, $2, $3, $4)
         `,
-        [
-          jobId,
-          'priority_test',
-          JSON.stringify({ test: true }),
-          priority,
-        ],
+        [jobId, 'priority_test', JSON.stringify({ test: true }), priority]
       );
 
       await pool.query(
@@ -44,25 +39,15 @@ async function main(): Promise<void> {
         )
         VALUES ($1, $2, $3, $4)
         `,
-        [
-          'job',
-          jobId,
-          'job.created',
-          JSON.stringify({ jobId }),
-        ],
+        ['job', jobId, 'job.created', JSON.stringify({ jobId })]
       );
     }
 
     console.log('Five temporary jobs created.');
 
-    const claimedEvents = await claimOutboxEvents(
-      dispatcherId,
-      3,
-    );
+    const claimedEvents = await claimOutboxEvents(dispatcherId, 3);
 
-    const claimedIds = claimedEvents.map(
-      (event) => event.aggregateId,
-    );
+    const claimedIds = claimedEvents.map((event) => event.aggregateId);
 
     const result = await pool.query<{
       job_id: string;
@@ -73,12 +58,10 @@ async function main(): Promise<void> {
       FROM jobs
       WHERE job_id = ANY($1::uuid[])
       `,
-      [claimedIds],
+      [claimedIds]
     );
 
-    const actualPriorities = result.rows
-      .map((row) => row.priority)
-      .sort((a, b) => b - a);
+    const actualPriorities = result.rows.map((row) => row.priority).sort((a, b) => b - a);
 
     const expectedPriorities = [10, 7, 5];
 
@@ -87,17 +70,12 @@ async function main(): Promise<void> {
 
     if (
       claimedEvents.length !== 3 ||
-      JSON.stringify(actualPriorities) !==
-        JSON.stringify(expectedPriorities)
+      JSON.stringify(actualPriorities) !== JSON.stringify(expectedPriorities)
     ) {
-      throw new Error(
-        'Database priority selection test failed',
-      );
+      throw new Error('Database priority selection test failed');
     }
 
-    console.log(
-      'Database priority selection test PASSED.',
-    );
+    console.log('Database priority selection test PASSED.');
   } finally {
     console.log('Cleaning up temporary test records...');
 
@@ -107,7 +85,7 @@ async function main(): Promise<void> {
       WHERE aggregate_type = 'job'
         AND aggregate_id = ANY($1::uuid[])
       `,
-      [testJobIds],
+      [testJobIds]
     );
 
     await pool.query(
@@ -115,7 +93,7 @@ async function main(): Promise<void> {
       DELETE FROM jobs
       WHERE job_id = ANY($1::uuid[])
       `,
-      [testJobIds],
+      [testJobIds]
     );
 
     await pool.end();

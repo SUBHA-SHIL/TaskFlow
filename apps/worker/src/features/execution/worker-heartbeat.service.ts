@@ -2,10 +2,7 @@ import { updateWorkerHeartbeat } from './worker.repository.js';
 
 const HEARTBEAT_INTERVAL_MS = 10_000;
 
-export function startWorkerHeartbeat(
-  workerId: string,
-  onFailure: (error: unknown) => void,
-) {
+export function startWorkerHeartbeat(workerId: string, onFailure: (error: unknown) => void) {
   let stopped = false;
   let failureReported = false;
   let heartbeatInFlight: Promise<void> | null = null;

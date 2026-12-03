@@ -1,4 +1,1 @@
-export {
-  getPositiveInteger,
-  getRequiredEnv,
-} from './env.js';
+export { getPositiveInteger, getRequiredEnv } from './env.js';

@@ -1,7 +1,7 @@
 import type { ChannelModel, ConfirmChannel } from 'amqplib';
 
 export async function createRabbitMQConfirmChannel(
-  connection: ChannelModel,
+  connection: ChannelModel
 ): Promise<ConfirmChannel> {
   const channel = await connection.createConfirmChannel();
 

@@ -1,9 +1,6 @@
 import { withTransaction } from '@taskflow/database';
 
-export async function cancelRunningJob(
-  jobId: string,
-  workerId: string,
-): Promise<boolean> {
+export async function cancelRunningJob(jobId: string, workerId: string): Promise<boolean> {
   return withTransaction(async (client) => {
     // Verify ownership, lease validity, and cancellation request.
     const jobResult = await client.query<{
@@ -18,7 +15,7 @@ export async function cancelRunningJob(
          AND lease_expires_at > clock_timestamp()
          AND cancel_requested_at IS NOT NULL
        FOR UPDATE`,
-      [jobId, workerId],
+      [jobId, workerId]
     );
 
     const job = jobResult.rows[0];
@@ -38,13 +35,11 @@ export async function cancelRunningJob(
          AND worker_id = $2
          AND attempt_number = $3
          AND status = 'running'`,
-      [jobId, workerId, job.total_attempts],
+      [jobId, workerId, job.total_attempts]
     );
 
     if (attemptResult.rowCount !== 1) {
-      throw new Error(
-        `Could not cancel attempt ${job.total_attempts} for job ${jobId}`,
-      );
+      throw new Error(`Could not cancel attempt ${job.total_attempts} for job ${jobId}`);
     }
 
     // Persist the cancelled job state and release ownership.
@@ -62,13 +57,11 @@ export async function cancelRunningJob(
          AND locked_by = $2
          AND cancel_requested_at IS NOT NULL
          AND lease_expires_at > clock_timestamp()`,
-      [jobId, workerId],
+      [jobId, workerId]
     );
 
     if (updateResult.rowCount !== 1) {
-      throw new Error(
-        `Failed to cancel job ${jobId} after cancelling its attempt`,
-      );
+      throw new Error(`Failed to cancel job ${jobId} after cancelling its attempt`);
     }
 
     // Record the lifecycle transition.
@@ -94,7 +87,7 @@ export async function cancelRunningJob(
            'retryCycleAttempt', $4::integer
          )
        )`,
-      [jobId, workerId, job.total_attempts, job.attempts],
+      [jobId, workerId, job.total_attempts, job.attempts]
     );
 
     return true;

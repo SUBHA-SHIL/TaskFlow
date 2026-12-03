@@ -1,4 +1,3 @@
-
 import type { ConfirmChannel } from 'amqplib';
 
 import { pool } from '@taskflow/database';
@@ -13,7 +12,7 @@ import {
 export async function publishPendingOutboxEvents(
   channel: ConfirmChannel,
   dispatcherId: string,
-  batchSize = 10,
+  batchSize = 10
 ): Promise<number> {
   const events = await claimOutboxEvents(dispatcherId, batchSize);
 
@@ -31,7 +30,7 @@ export async function publishPendingOutboxEvents(
     FROM jobs
     WHERE job_id = $1
   `,
-        [event.aggregateId],
+        [event.aggregateId]
       );
 
       const job = result.rows[0];
@@ -48,33 +47,20 @@ export async function publishPendingOutboxEvents(
       });
 
       // Mark the event published only after confirmation.
-      await markOutboxEventAsPublished(
-        event.outboxId,
-        dispatcherId,
-      );
+      await markOutboxEventAsPublished(event.outboxId, dispatcherId);
 
       publishedCount++;
 
-      console.log(
-        `Outbox event ${event.outboxId} published successfully.`,
-      );
+      console.log(`Outbox event ${event.outboxId} published successfully.`);
     } catch (error) {
-      console.error(
-        `Failed to publish outbox event ${event.outboxId}:`,
-        error,
-      );
+      console.error(`Failed to publish outbox event ${event.outboxId}:`, error);
 
       try {
-        await markOutboxEventAsFailed(
-          event.outboxId,
-          dispatcherId,
-          event.attempts,
-          error,
-        );
+        await markOutboxEventAsFailed(event.outboxId, dispatcherId, event.attempts, error);
       } catch (recordingError) {
         console.error(
           `Failed to record failure for outbox event ${event.outboxId}:`,
-          recordingError,
+          recordingError
         );
       }
     }

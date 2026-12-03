@@ -23,7 +23,7 @@ export async function registerWorker(): Promise<RegisteredWorker> {
      )
      VALUES ($1, $2, 'active', NOW())
      RETURNING worker_id, worker_name`,
-    [workerName, hostname],
+    [workerName, hostname]
   );
 
   const worker = result.rows[0];
@@ -52,15 +52,13 @@ export async function stopWorker(workerId: string): Promise<void> {
      updated_at = NOW()
    WHERE worker_id = $1
      AND status <> 'lost'`,
-    [workerId],
+    [workerId]
   );
 
   console.log(`Worker ${workerId} marked as stopped.`);
 }
 
-export async function updateWorkerHeartbeat(
-  workerId: string,
-): Promise<void> {
+export async function updateWorkerHeartbeat(workerId: string): Promise<void> {
   const result = await pool.query(
     `UPDATE workers
      SET
@@ -68,12 +66,10 @@ export async function updateWorkerHeartbeat(
        updated_at = clock_timestamp()
      WHERE worker_id = $1
        AND status = 'active'`,
-    [workerId],
+    [workerId]
   );
 
   if (result.rowCount !== 1) {
-    throw new Error(
-      `Worker heartbeat update failed for ${workerId}`,
-    );
+    throw new Error(`Worker heartbeat update failed for ${workerId}`);
   }
 }

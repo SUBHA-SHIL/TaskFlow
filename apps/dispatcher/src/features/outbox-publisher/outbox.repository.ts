@@ -3,24 +3,21 @@ import { withTransaction, pool } from '@taskflow/database';
 import type { OutboxEvent } from './outbox.types.js';
 
 interface OutboxEventRow {
-    outbox_id: string;
-    aggregate_id: string;
-    event_type: string;
-    payload: {
-        jobId: string;
-    };
-    attempts: number;
+  outbox_id: string;
+  aggregate_id: string;
+  event_type: string;
+  payload: {
+    jobId: string;
+  };
+  attempts: number;
 }
 
 const OUTBOX_LOCK_TIMEOUT_SECONDS = 300;
 
-export async function claimOutboxEvents(
-    dispatcherId: string,
-    limit = 10,
-): Promise<OutboxEvent[]> {
-    return withTransaction(async (client) => {
-        const result = await client.query<OutboxEventRow>(
-            `
+export async function claimOutboxEvents(dispatcherId: string, limit = 10): Promise<OutboxEvent[]> {
+  return withTransaction(async (client) => {
+    const result = await client.query<OutboxEventRow>(
+      `
         WITH available_events AS (
     SELECT events.outbox_id
     FROM outbox_events AS events
@@ -59,25 +56,25 @@ RETURNING
     events.payload,
     events.attempts
       `,
-            [limit, OUTBOX_LOCK_TIMEOUT_SECONDS, dispatcherId],
-        );
+      [limit, OUTBOX_LOCK_TIMEOUT_SECONDS, dispatcherId]
+    );
 
-        return result.rows.map((row) => ({
-            outboxId: row.outbox_id,
-            aggregateId: row.aggregate_id,
-            eventType: row.event_type,
-            payload: row.payload,
-            attempts: row.attempts,
-        }));
-    });
+    return result.rows.map((row) => ({
+      outboxId: row.outbox_id,
+      aggregateId: row.aggregate_id,
+      eventType: row.event_type,
+      payload: row.payload,
+      attempts: row.attempts,
+    }));
+  });
 }
 
 export async function markOutboxEventAsPublished(
-    outboxId: string,
-    dispatcherId: string,
+  outboxId: string,
+  dispatcherId: string
 ): Promise<void> {
-    const result = await pool.query(
-        `
+  const result = await pool.query(
+    `
       UPDATE outbox_events
       SET
         status = 'published',
@@ -90,33 +87,29 @@ export async function markOutboxEventAsPublished(
         AND status = 'processing'
         AND locked_by = $2
     `,
-        [outboxId, dispatcherId],
-    );
+    [outboxId, dispatcherId]
+  );
 
-    if (result.rowCount !== 1) {
-        throw new Error(
-            `Could not mark outbox event ${outboxId} as published: ` +
-            'event is not owned by this dispatcher',
-        );
-    }
+  if (result.rowCount !== 1) {
+    throw new Error(
+      `Could not mark outbox event ${outboxId} as published: ` +
+        'event is not owned by this dispatcher'
+    );
+  }
 }
 
 export async function markOutboxEventAsFailed(
-    outboxId: string,
-    dispatcherId: string,
-    attempts: number,
-    error: unknown,
+  outboxId: string,
+  dispatcherId: string,
+  attempts: number,
+  error: unknown
 ): Promise<void> {
-    const delaySeconds = Math.min(
-        2 ** Math.min(Math.max(attempts - 1, 0), 9),
-        300,
-    );
+  const delaySeconds = Math.min(2 ** Math.min(Math.max(attempts - 1, 0), 9), 300);
 
-    const errorMessage =
-        error instanceof Error ? error.message : String(error);
+  const errorMessage = error instanceof Error ? error.message : String(error);
 
-    const result = await pool.query(
-        `
+  const result = await pool.query(
+    `
       UPDATE outbox_events
       SET
         status = 'pending',
@@ -129,18 +122,12 @@ export async function markOutboxEventAsFailed(
         AND status = 'processing'
         AND locked_by = $2
     `,
-        [
-            outboxId,
-            dispatcherId,
-            delaySeconds,
-            errorMessage.slice(0, 5000),
-        ],
-    );
+    [outboxId, dispatcherId, delaySeconds, errorMessage.slice(0, 5000)]
+  );
 
-    if (result.rowCount !== 1) {
-        throw new Error(
-            `Could not release outbox event ${outboxId}: ` +
-            'event is not owned by this dispatcher',
-        );
-    }
+  if (result.rowCount !== 1) {
+    throw new Error(
+      `Could not release outbox event ${outboxId}: ` + 'event is not owned by this dispatcher'
+    );
+  }
 }

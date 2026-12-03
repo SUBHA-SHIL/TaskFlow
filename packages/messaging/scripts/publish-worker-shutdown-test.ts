@@ -12,8 +12,7 @@ if (!username || !password) {
 }
 
 const url =
-  `amqp://${encodeURIComponent(username)}` +
-  `:${encodeURIComponent(password)}@127.0.0.1:5672`;
+  `amqp://${encodeURIComponent(username)}` + `:${encodeURIComponent(password)}@127.0.0.1:5672`;
 
 const connection = await createRabbitMQConnection(url);
 const channel = await createRabbitMQConfirmChannel(connection);

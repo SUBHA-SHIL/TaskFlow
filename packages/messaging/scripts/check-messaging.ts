@@ -18,19 +18,16 @@ if (!username || !password) {
 }
 
 const url =
-  `amqp://${encodeURIComponent(username)}` +
-  `:${encodeURIComponent(password)}@127.0.0.1:5672`;
+  `amqp://${encodeURIComponent(username)}` + `:${encodeURIComponent(password)}@127.0.0.1:5672`;
 
 async function main(): Promise<void> {
   const connection = await createRabbitMQConnection(url);
 
   const consumerChannel = await createRabbitMQChannel(connection);
 
-  const publisherChannel =
-    await createRabbitMQConfirmChannel(connection);
+  const publisherChannel = await createRabbitMQConfirmChannel(connection);
 
-  const retryPublisherChannel =
-    await createRabbitMQConfirmChannel(connection);
+  const retryPublisherChannel = await createRabbitMQConfirmChannel(connection);
 
   try {
     await assertTaskQueue(consumerChannel);
@@ -54,10 +51,8 @@ async function main(): Promise<void> {
       },
       1,
       () => {
-        throw new Error(
-          'Unexpected fatal error during messaging integration test',
-        );
-      },
+        throw new Error('Unexpected fatal error during messaging integration test');
+      }
     );
 
     await publishJob(publisherChannel, {
@@ -74,10 +69,7 @@ async function main(): Promise<void> {
       await Promise.race([
         processed,
         new Promise<never>((_, reject) => {
-          timeout = setTimeout(
-            () => reject(new Error('Message processing timed out')),
-            10000,
-          );
+          timeout = setTimeout(() => reject(new Error('Message processing timed out')), 10000);
         }),
       ]);
     } finally {
@@ -89,15 +81,10 @@ async function main(): Promise<void> {
     console.log('Valid message delivery test passed.');
 
     // Publish an intentionally invalid payload directly.
-    publisherChannel.publish(
-      TASK_EXCHANGE,
-      TASK_ROUTING_KEY,
-      Buffer.from('{ invalid JSON'),
-      {
-        persistent: true,
-        contentType: 'application/json',
-      },
-    );
+    publisherChannel.publish(TASK_EXCHANGE, TASK_ROUTING_KEY, Buffer.from('{ invalid JSON'), {
+      persistent: true,
+      contentType: 'application/json',
+    });
 
     await publisherChannel.waitForConfirms();
 
@@ -106,30 +93,23 @@ async function main(): Promise<void> {
     // Wait until the consumer rejects the invalid message.
     const deadline = Date.now() + 10000;
 
-    let deadLetterMessage =
-      await consumerChannel.get(DEAD_LETTER_QUEUE, {
-        noAck: true,
-      });
+    let deadLetterMessage = await consumerChannel.get(DEAD_LETTER_QUEUE, {
+      noAck: true,
+    });
 
     while (!deadLetterMessage && Date.now() < deadline) {
       await new Promise((resolve) => setTimeout(resolve, 100));
 
-      deadLetterMessage =
-        await consumerChannel.get(DEAD_LETTER_QUEUE, {
-          noAck: true,
-        });
+      deadLetterMessage = await consumerChannel.get(DEAD_LETTER_QUEUE, {
+        noAck: true,
+      });
     }
 
     if (!deadLetterMessage) {
-      throw new Error(
-        'Invalid message was not routed to the dead-letter queue',
-      );
+      throw new Error('Invalid message was not routed to the dead-letter queue');
     }
 
-    console.log(
-      'Dead-letter message received:',
-      deadLetterMessage.content.toString(),
-    );
+    console.log('Dead-letter message received:', deadLetterMessage.content.toString());
 
     const deathHeader = deadLetterMessage.properties.headers?.['x-death'];
 

@@ -1,4 +1,3 @@
-
 import { CronExpressionParser } from 'cron-parser';
 
 /**
@@ -8,7 +7,7 @@ import { CronExpressionParser } from 'cron-parser';
 export function getNextRunAt(
   cronExpression: string,
   timezone: string,
-  fromDate: Date = new Date(),
+  fromDate: Date = new Date()
 ): Date {
   if (Number.isNaN(fromDate.getTime())) {
     throw new Error('Invalid reference date');
@@ -32,7 +31,7 @@ export function getNextRunAt(
     });
 
     return interval.next().toDate();
-    } catch (error) {
+  } catch (error) {
     throw new Error('Invalid cron expression or timezone', {
       cause: error,
     });

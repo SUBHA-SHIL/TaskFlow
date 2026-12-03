@@ -29,10 +29,7 @@ export function registerErrorHandler(app: FastifyInstance): void {
 
     reply.status(statusCode).send({
       error: {
-        code:
-          statusCode >= 500
-            ? 'INTERNAL_SERVER_ERROR'
-            : 'REQUEST_ERROR',
+        code: statusCode >= 500 ? 'INTERNAL_SERVER_ERROR' : 'REQUEST_ERROR',
         message,
       },
     });

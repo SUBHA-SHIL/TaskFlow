@@ -15,9 +15,7 @@ export const DEAD_LETTER_EXCHANGE = 'taskflow.jobs.dlx';
 export const DEAD_LETTER_QUEUE = 'taskflow.jobs.dead';
 export const DEAD_LETTER_ROUTING_KEY = 'taskflow.jobs.dead';
 
-export async function assertTaskQueue(
-  channel: Channel,
-): Promise<void> {
+export async function assertTaskQueue(channel: Channel): Promise<void> {
   // Main exchange.
   await channel.assertExchange(TASK_EXCHANGE, 'direct', {
     durable: true,
@@ -38,11 +36,7 @@ export async function assertTaskQueue(
     durable: true,
   });
 
-  await channel.bindQueue(
-    DEAD_LETTER_QUEUE,
-    DEAD_LETTER_EXCHANGE,
-    DEAD_LETTER_ROUTING_KEY,
-  );
+  await channel.bindQueue(DEAD_LETTER_QUEUE, DEAD_LETTER_EXCHANGE, DEAD_LETTER_ROUTING_KEY);
 
   // Retry queue: expired messages return to the main exchange.
   await channel.assertQueue(RETRY_QUEUE, {
@@ -54,11 +48,7 @@ export async function assertTaskQueue(
     },
   });
 
-  await channel.bindQueue(
-    RETRY_QUEUE,
-    RETRY_EXCHANGE,
-    RETRY_ROUTING_KEY,
-  );
+  await channel.bindQueue(RETRY_QUEUE, RETRY_EXCHANGE, RETRY_ROUTING_KEY);
 
   // Main queue.
   await channel.assertQueue(TASK_QUEUE, {
@@ -70,9 +60,5 @@ export async function assertTaskQueue(
     },
   });
 
-  await channel.bindQueue(
-    TASK_QUEUE,
-    TASK_EXCHANGE,
-    TASK_ROUTING_KEY,
-  );
+  await channel.bindQueue(TASK_QUEUE, TASK_EXCHANGE, TASK_ROUTING_KEY);
 }

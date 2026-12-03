@@ -1,7 +1,4 @@
-import type {
-  Channel,
-  ChannelModel,
-} from 'amqplib';
+import type { Channel, ChannelModel } from 'amqplib';
 
 import { pool } from '@taskflow/database';
 
@@ -16,30 +13,21 @@ import {
 import { workerEnv } from './config/env.js';
 import { registerDefaultHandlers } from './features/handlers/register-handlers.js';
 import { handleJobMessage } from './features/execution/job-message.handler.js';
-import {
-  registerWorker,
-  stopWorker,
-} from './features/execution/worker.repository.js';
+import { registerWorker, stopWorker } from './features/execution/worker.repository.js';
 import { startLeaseRecovery } from './features/recovery/lease-recovery.service.js';
 import { startWorkerHeartbeat } from './features/execution/worker-heartbeat.service.js';
 import { withTimeout } from './utils/with-timeout.js';
 
 let connection: ChannelModel | undefined;
 let channel: Channel | undefined;
-let retryPublisherChannel:
-  | Awaited<ReturnType<typeof createRabbitMQConfirmChannel>>
-  | undefined;
+let retryPublisherChannel: Awaited<ReturnType<typeof createRabbitMQConfirmChannel>> | undefined;
 let workerId: string | undefined;
 
 const SHUTDOWN_TIMEOUT_MS = 30_000;
 
-let leaseRecovery:
-  | ReturnType<typeof startLeaseRecovery>
-  | undefined;
+let leaseRecovery: ReturnType<typeof startLeaseRecovery> | undefined;
 
-let workerHeartbeat:
-  | ReturnType<typeof startWorkerHeartbeat>
-  | undefined;
+let workerHeartbeat: ReturnType<typeof startWorkerHeartbeat> | undefined;
 
 const jobConsumerRef: {
   current: Awaited<ReturnType<typeof consumeJobs>> | undefined;
@@ -49,23 +37,15 @@ const jobConsumerRef: {
 
 let shuttingDown = false;
 
-
 async function forceShutdown(reason: string): Promise<never> {
   console.error(`Forcing worker shutdown: ${reason}`);
 
   try {
     if (connection) {
-      await withTimeout(
-        connection.close(),
-        5_000,
-        'RabbitMQ connection close timed out',
-      );
+      await withTimeout(connection.close(), 5_000, 'RabbitMQ connection close timed out');
     }
   } catch (error) {
-    console.error(
-      'Failed to close RabbitMQ connection during forced shutdown:',
-      error,
-    );
+    console.error('Failed to close RabbitMQ connection during forced shutdown:', error);
   }
 
   // Do not mark the worker stopped or close PostgreSQL gracefully.
@@ -73,7 +53,6 @@ async function forceShutdown(reason: string): Promise<never> {
   // recovery identify it as lost.
   process.exit(1);
 }
-
 
 async function shutdown(reason: string): Promise<void> {
   if (shuttingDown) return;
@@ -96,13 +75,10 @@ async function shutdown(reason: string): Promise<void> {
     await withTimeout(
       jobConsumerRef.current?.waitForInFlight() ?? Promise.resolve(),
       SHUTDOWN_TIMEOUT_MS,
-      'Graceful shutdown timeout exceeded',
+      'Graceful shutdown timeout exceeded'
     );
   } catch (error) {
-    console.error(
-      'Worker could not finish all jobs before shutdown deadline:',
-      error,
-    );
+    console.error('Worker could not finish all jobs before shutdown deadline:', error);
 
     await forceShutdown('Graceful shutdown deadline exceeded');
   }
@@ -166,7 +142,6 @@ async function shutdown(reason: string): Promise<void> {
   console.log('Worker shutdown complete.');
 }
 
-
 async function startWorker(): Promise<void> {
   console.log('Starting TaskFlow worker...');
 
@@ -174,15 +149,12 @@ async function startWorker(): Promise<void> {
   registerDefaultHandlers();
 
   // 2. Connect to RabbitMQ.
-  connection = await createRabbitMQConnection(
-    workerEnv.rabbitMQUrl,
-  );
+  connection = await createRabbitMQConnection(workerEnv.rabbitMQUrl);
 
   // 3. Create consumer and retry publisher channels.
   channel = await createRabbitMQChannel(connection);
 
-  retryPublisherChannel =
-    await createRabbitMQConfirmChannel(connection);
+  retryPublisherChannel = await createRabbitMQConfirmChannel(connection);
 
   await assertTaskQueue(channel);
   await assertTaskQueue(retryPublisherChannel);
@@ -198,17 +170,11 @@ async function startWorker(): Promise<void> {
   });
 
   // 5. Start worker heartbeat.
-  workerHeartbeat = startWorkerHeartbeat(
-    worker.workerId,
-    (error) => {
-      console.error(
-        'Worker is shutting down because heartbeat failed.',
-        error,
-      );
+  workerHeartbeat = startWorkerHeartbeat(worker.workerId, (error) => {
+    console.error('Worker is shutting down because heartbeat failed.', error);
 
-      void shutdown('heartbeat failure');
-    },
-  );
+    void shutdown('heartbeat failure');
+  });
 
   // 6. Start expired-job recovery.
   leaseRecovery = startLeaseRecovery();
@@ -220,13 +186,10 @@ async function startWorker(): Promise<void> {
     (message) => handleJobMessage(message, worker.workerId),
     workerEnv.concurrency,
     (error) => {
-      console.error(
-        'Worker is shutting down because retry publishing failed.',
-        error,
-      );
+      console.error('Worker is shutting down because retry publishing failed.', error);
 
       void shutdown('retry publisher failure');
-    },
+    }
   );
 
   console.log('TaskFlow worker is running.', {

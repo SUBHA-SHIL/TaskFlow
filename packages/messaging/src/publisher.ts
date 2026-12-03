@@ -1,10 +1,6 @@
-
 import type { ConfirmChannel, Options } from 'amqplib';
 
-import {
-  TASK_EXCHANGE,
-  TASK_ROUTING_KEY,
-} from './queue.js';
+import { TASK_EXCHANGE, TASK_ROUTING_KEY } from './queue.js';
 
 export interface JobMessage {
   jobId: string;
@@ -41,25 +37,17 @@ function waitForDrain(channel: ConfirmChannel): Promise<void> {
   });
 }
 
-export async function publishJob(
-  channel: ConfirmChannel,
-  message: JobMessage,
-): Promise<void> {
+export async function publishJob(channel: ConfirmChannel, message: JobMessage): Promise<void> {
   const payload = Buffer.from(JSON.stringify(message));
 
-  const canContinue = channel.publish(
-    TASK_EXCHANGE,
-    TASK_ROUTING_KEY,
-    payload,
-    {
-      persistent: true,
-      contentType: 'application/json',
-      deliveryMode: 2,
-      messageId: message.jobId,
-      timestamp: Date.now(),
-      priority: message.priority,
-    } satisfies Options.Publish,
-  );
+  const canContinue = channel.publish(TASK_EXCHANGE, TASK_ROUTING_KEY, payload, {
+    persistent: true,
+    contentType: 'application/json',
+    deliveryMode: 2,
+    messageId: message.jobId,
+    timestamp: Date.now(),
+    priority: message.priority,
+  } satisfies Options.Publish);
 
   if (!canContinue) {
     await waitForDrain(channel);

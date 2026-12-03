@@ -1,8 +1,4 @@
-
-import {
-  checkDatabaseConnection,
-  closeDatabaseConnection,
-} from '@taskflow/database';
+import { checkDatabaseConnection, closeDatabaseConnection } from '@taskflow/database';
 
 import {
   startRecurringScheduleScheduler,

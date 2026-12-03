@@ -16,27 +16,27 @@ export const createJobSchema = z
   })
   .strict();
 
-
 export const listJobsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
 
   limit: z.coerce.number().int().min(1).max(100).default(10),
 
-  status: z.enum([
-    'pending',
-    'queued',
-    'running',
-    'completed',
-    'failed',
-    'retry_scheduled',
-    'dead',
-    'cancelled',
-    'scheduled',
-  ]).optional(),
+  status: z
+    .enum([
+      'pending',
+      'queued',
+      'running',
+      'completed',
+      'failed',
+      'retry_scheduled',
+      'dead',
+      'cancelled',
+      'scheduled',
+    ])
+    .optional(),
 });
 
 export type ListJobsQuery = z.infer<typeof listJobsQuerySchema>;
-
 
 export const jobIdSchema = z.uuid();
 export type CreateJobInput = z.infer<typeof createJobSchema>;

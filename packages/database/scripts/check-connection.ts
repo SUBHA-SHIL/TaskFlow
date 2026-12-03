@@ -1,7 +1,4 @@
-import {
-  checkDatabaseConnection,
-  closeDatabaseConnection,
-} from '../src/index.js';
+import { checkDatabaseConnection, closeDatabaseConnection } from '../src/index.js';
 
 async function main(): Promise<void> {
   try {

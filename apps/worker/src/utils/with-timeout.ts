@@ -1,8 +1,7 @@
-
 export async function withTimeout<T>(
   operation: Promise<T>,
   timeoutMs: number,
-  timeoutMessage: string,
+  timeoutMessage: string
 ): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
 

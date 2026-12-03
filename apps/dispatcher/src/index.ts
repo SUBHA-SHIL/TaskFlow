@@ -1,9 +1,6 @@
-
 import { randomUUID } from 'node:crypto';
 
-import {
-  closeDatabaseConnection,
-} from '@taskflow/database';
+import { closeDatabaseConnection } from '@taskflow/database';
 
 import {
   assertTaskQueue,
@@ -33,13 +30,9 @@ async function main(): Promise<void> {
     `:${encodeURIComponent(env.RABBITMQ_PASSWORD)}` +
     `@${env.RABBITMQ_HOST}:${env.RABBITMQ_PORT}`;
 
-  let connection:
-    | Awaited<ReturnType<typeof createRabbitMQConnection>>
-    | undefined;
+  let connection: Awaited<ReturnType<typeof createRabbitMQConnection>> | undefined;
 
-  let channel:
-    | Awaited<ReturnType<typeof createRabbitMQConfirmChannel>>
-    | undefined;
+  let channel: Awaited<ReturnType<typeof createRabbitMQConfirmChannel>> | undefined;
 
   let connectionFailed = false;
   let channelFailed = false;
@@ -119,9 +112,8 @@ async function main(): Promise<void> {
           reconnectAttempts++;
 
           const delay = Math.min(
-            INITIAL_RECONNECT_DELAY_MS *
-              2 ** Math.min(reconnectAttempts - 1, 5),
-            MAX_RECONNECT_DELAY_MS,
+            INITIAL_RECONNECT_DELAY_MS * 2 ** Math.min(reconnectAttempts - 1, 5),
+            MAX_RECONNECT_DELAY_MS
           );
 
           console.error('RabbitMQ connection failed:', error);
@@ -140,13 +132,11 @@ async function main(): Promise<void> {
         const publishedCount = await publishPendingOutboxEvents(
           channel!,
           dispatcherId,
-          env.DISPATCHER_BATCH_SIZE,
+          env.DISPATCHER_BATCH_SIZE
         );
 
         if (publishedCount > 0) {
-          console.log(
-            `Published ${publishedCount} outbox event(s).`,
-          );
+          console.log(`Published ${publishedCount} outbox event(s).`);
         }
       } catch (error) {
         console.error('Dispatcher polling failed:', error);

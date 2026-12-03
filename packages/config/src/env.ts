@@ -8,10 +8,7 @@ export function getRequiredEnv(name: string): string {
   return value;
 }
 
-export function getPositiveInteger(
-  name: string,
-  defaultValue: number,
-): number {
+export function getPositiveInteger(name: string, defaultValue: number): number {
   const value = process.env[name];
 
   if (value === undefined) {

@@ -1,11 +1,7 @@
-
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
-import {
-  pool,
-  closeDatabaseConnection,
-} from '@taskflow/database';
+import { pool, closeDatabaseConnection } from '@taskflow/database';
 
 import { recoverExpiredJobs } from '../src/features/recovery/lease-recovery.repository.js';
 
@@ -27,7 +23,7 @@ async function main(): Promise<void> {
         worker_id, worker_name, hostname, status, last_heartbeat_at
       )
       VALUES ($1, 'atomicity-test-worker', 'test-host', 'active', NOW())`,
-      [workerId],
+      [workerId]
     );
 
     await pool.query(
@@ -42,7 +38,7 @@ async function main(): Promise<void> {
         NOW() - INTERVAL '2 minutes',
         NOW() - INTERVAL '1 minute'
       )`,
-      [jobId, workerId],
+      [jobId, workerId]
     );
 
     await pool.query(
@@ -50,7 +46,7 @@ async function main(): Promise<void> {
         job_id, worker_id, attempt_number, status
       )
       VALUES ($1, $2, 1, 'running')`,
-      [jobId, workerId],
+      [jobId, workerId]
     );
 
     // Create a trigger that fails only for this test job.
@@ -84,10 +80,7 @@ async function main(): Promise<void> {
     console.log('Failure trigger installed.');
 
     // Recovery must fail when it attempts to insert the retry event.
-    await assert.rejects(
-      () => recoverExpiredJobs(),
-      /Simulated outbox insertion failure/,
-    );
+    await assert.rejects(() => recoverExpiredJobs(), /Simulated outbox insertion failure/);
 
     console.log('PASS: simulated outbox failure was received.');
 
@@ -96,7 +89,7 @@ async function main(): Promise<void> {
       `SELECT status, locked_by, locked_at, lease_expires_at
        FROM jobs
        WHERE job_id = $1`,
-      [jobId],
+      [jobId]
     );
 
     assert.equal(jobResult.rowCount, 1);
@@ -110,7 +103,7 @@ async function main(): Promise<void> {
       `SELECT status, finished_at, error_message
        FROM job_attempts
        WHERE job_id = $1 AND attempt_number = 1`,
-      [jobId],
+      [jobId]
     );
 
     assert.equal(attemptResult.rowCount, 1);
@@ -119,10 +112,9 @@ async function main(): Promise<void> {
     assert.equal(attemptResult.rows[0].error_message, null);
 
     // The lifecycle event must also have been rolled back.
-    const eventResult = await pool.query(
-      'SELECT event_id FROM job_events WHERE job_id = $1',
-      [jobId],
-    );
+    const eventResult = await pool.query('SELECT event_id FROM job_events WHERE job_id = $1', [
+      jobId,
+    ]);
 
     assert.equal(eventResult.rowCount, 0);
 
@@ -131,7 +123,7 @@ async function main(): Promise<void> {
       `SELECT outbox_id
        FROM outbox_events
        WHERE aggregate_id = $1`,
-      [jobId],
+      [jobId]
     );
 
     assert.equal(outboxResult.rowCount, 0);
@@ -151,20 +143,11 @@ async function main(): Promise<void> {
       await pool.query(`DROP FUNCTION IF EXISTS ${functionName}()`);
     }
 
-    await pool.query(
-      'DELETE FROM outbox_events WHERE aggregate_id = $1',
-      [jobId],
-    );
+    await pool.query('DELETE FROM outbox_events WHERE aggregate_id = $1', [jobId]);
 
-    await pool.query(
-      'DELETE FROM jobs WHERE job_id = $1',
-      [jobId],
-    );
+    await pool.query('DELETE FROM jobs WHERE job_id = $1', [jobId]);
 
-    await pool.query(
-      'DELETE FROM workers WHERE worker_id = $1',
-      [workerId],
-    );
+    await pool.query('DELETE FROM workers WHERE worker_id = $1', [workerId]);
 
     await closeDatabaseConnection();
     console.log('Test cleanup completed.');

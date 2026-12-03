@@ -1,4 +1,3 @@
-
 import {
   assertTaskQueue,
   createRabbitMQChannel,
@@ -20,8 +19,7 @@ if (!username || !password) {
 }
 
 const url =
-  `amqp://${encodeURIComponent(username)}` +
-  `:${encodeURIComponent(password)}@127.0.0.1:5672`;
+  `amqp://${encodeURIComponent(username)}` + `:${encodeURIComponent(password)}@127.0.0.1:5672`;
 
 const EXPECTED_PRIORITIES = [10, 5, 1];
 const RETRY_COUNT = 1;
@@ -35,14 +33,12 @@ async function main(): Promise<void> {
   const connection = await createRabbitMQConnection(url);
 
   const setupChannel = await createRabbitMQChannel(connection);
-  const publisherChannel =
-    await createRabbitMQConfirmChannel(connection);
+  const publisherChannel = await createRabbitMQConfirmChannel(connection);
   const consumerChannel = await createRabbitMQChannel(connection);
 
   const testJobIds = new Set<string>();
 
   let consumerTag: string | undefined;
-  let timedOut = false;
 
   try {
     await assertTaskQueue(setupChannel);
@@ -59,7 +55,7 @@ async function main(): Promise<void> {
       retryQueueState.consumerCount !== 0
     ) {
       throw new Error(
-        'Precondition failed: main and retry queues must be empty and have no consumers.',
+        'Precondition failed: main and retry queues must be empty and have no consumers.'
       );
     }
 
@@ -77,11 +73,7 @@ async function main(): Promise<void> {
     });
 
     for (const message of messages) {
-      await publishRetry(
-        publisherChannel,
-        message,
-        RETRY_COUNT,
-      );
+      await publishRetry(publisherChannel, message, RETRY_COUNT);
 
       console.log('Published retry message:', {
         jobId: message.jobId,
@@ -108,19 +100,10 @@ async function main(): Promise<void> {
 
         try {
           const jobId = message.properties.messageId;
-          const payload = JSON.parse(
-            message.content.toString(),
-          ) as JobMessage;
+          const payload = JSON.parse(message.content.toString()) as JobMessage;
 
-          if (
-            !jobId ||
-            !testJobIds.has(jobId) ||
-            payload.jobId !== jobId
-          ) {
-            console.error(
-              'Unexpected message received. Leaving it unacknowledged.',
-              { jobId },
-            );
+          if (!jobId || !testJobIds.has(jobId) || payload.jobId !== jobId) {
+            console.error('Unexpected message received. Leaving it unacknowledged.', { jobId });
 
             void consumerChannel.cancel(result.consumerTag);
             return;
@@ -133,15 +116,9 @@ async function main(): Promise<void> {
           }
 
           const priority = message.properties.priority;
-          const retryCount =
-            message.properties.headers?.[
-              'x-taskflow-retry-count'
-            ];
+          const retryCount = message.properties.headers?.['x-taskflow-retry-count'];
 
-          if (
-            priority !== payload.priority ||
-            retryCount !== RETRY_COUNT
-          ) {
+          if (priority !== payload.priority || retryCount !== RETRY_COUNT) {
             console.error('Message metadata mismatch:', {
               jobId,
               brokerPriority: priority,
@@ -172,51 +149,38 @@ async function main(): Promise<void> {
           void consumerChannel.cancel(result.consumerTag);
         }
       },
-      { noAck: false },
+      { noAck: false }
     );
 
     consumerTag = result.consumerTag;
 
     const deadline = Date.now() + TIMEOUT_MS;
 
-    while (
-      receivedJobIds.size < messages.length &&
-      Date.now() < deadline
-    ) {
+    while (receivedJobIds.size < messages.length && Date.now() < deadline) {
       await sleep(100);
     }
-
-    timedOut = receivedJobIds.size !== messages.length;
 
     await consumerChannel.cancel(consumerTag);
     consumerTag = undefined;
 
-    if (timedOut) {
+    if (receivedJobIds.size !== messages.length) {
       throw new Error(
-        `Timed out: received ${receivedJobIds.size}/${messages.length} test messages.`,
+        `Timed out: received ${receivedJobIds.size}/${messages.length} test messages.`
       );
     }
 
     console.log('Expected priority order:', EXPECTED_PRIORITIES);
     console.log('Actual priority order:', receivedPriorities);
 
-    if (
-      JSON.stringify(receivedPriorities) !==
-      JSON.stringify(EXPECTED_PRIORITIES)
-    ) {
+    if (JSON.stringify(receivedPriorities) !== JSON.stringify(EXPECTED_PRIORITIES)) {
       throw new Error('Retry priority ordering failed.');
     }
 
     const finalMainQueue = await setupChannel.checkQueue(TASK_QUEUE);
     const finalRetryQueue = await setupChannel.checkQueue(RETRY_QUEUE);
 
-    if (
-      finalMainQueue.messageCount !== 0 ||
-      finalRetryQueue.messageCount !== 0
-    ) {
-      throw new Error(
-        'Test queues are not empty after processing test messages.',
-      );
+    if (finalMainQueue.messageCount !== 0 || finalRetryQueue.messageCount !== 0) {
+      throw new Error('Test queues are not empty after processing test messages.');
     }
 
     console.log('All retry messages preserved their priority.');

@@ -1,16 +1,10 @@
-
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 
-import {
-  pool,
-  closeDatabaseConnection,
-} from '@taskflow/database';
+import { pool, closeDatabaseConnection } from '@taskflow/database';
 
 import { executeJob } from '../src/features/execution/job-execution.service.js';
-import {
-  registerHandler,
-} from '../src/features/handlers/handler.registry.js';
+import { registerHandler } from '../src/features/handlers/handler.registry.js';
 
 async function main(): Promise<void> {
   const jobId = randomUUID();
@@ -39,7 +33,7 @@ async function main(): Promise<void> {
       VALUES
         ($1, 'duplicate-test-worker-a', 'test-host', 'active', NOW()),
         ($2, 'duplicate-test-worker-b', 'test-host', 'active', NOW())`,
-      [workerA, workerB],
+      [workerA, workerB]
     );
 
     // Create one eligible job.
@@ -50,7 +44,7 @@ async function main(): Promise<void> {
       )
       VALUES ($1, 'duplicate_execution_test', '{}'::jsonb,
               'pending', 0, 0, 3, NOW())`,
-      [jobId],
+      [jobId]
     );
 
     // Register a handler that stays running until released.
@@ -100,7 +94,7 @@ async function main(): Promise<void> {
       `SELECT status, attempts, total_attempts, locked_by
        FROM jobs
        WHERE job_id = $1`,
-      [jobId],
+      [jobId]
     );
 
     assert.equal(jobResult.rowCount, 1);
@@ -113,7 +107,7 @@ async function main(): Promise<void> {
       `SELECT COUNT(*)::integer AS count
        FROM job_attempts
        WHERE job_id = $1`,
-      [jobId],
+      [jobId]
     );
 
     assert.equal(attemptResult.rows[0].count, 1);
@@ -128,30 +122,15 @@ async function main(): Promise<void> {
     // Ensure a waiting handler cannot remain blocked.
     releaseHandler?.();
 
-    await pool.query(
-      'DELETE FROM outbox_events WHERE aggregate_id = $1',
-      [jobId],
-    );
+    await pool.query('DELETE FROM outbox_events WHERE aggregate_id = $1', [jobId]);
 
-    await pool.query(
-      'DELETE FROM job_events WHERE job_id = $1',
-      [jobId],
-    );
+    await pool.query('DELETE FROM job_events WHERE job_id = $1', [jobId]);
 
-    await pool.query(
-      'DELETE FROM job_attempts WHERE job_id = $1',
-      [jobId],
-    );
+    await pool.query('DELETE FROM job_attempts WHERE job_id = $1', [jobId]);
 
-    await pool.query(
-      'DELETE FROM jobs WHERE job_id = $1',
-      [jobId],
-    );
+    await pool.query('DELETE FROM jobs WHERE job_id = $1', [jobId]);
 
-    await pool.query(
-      'DELETE FROM workers WHERE worker_id = ANY($1::uuid[])',
-      [[workerA, workerB]],
-    );
+    await pool.query('DELETE FROM workers WHERE worker_id = ANY($1::uuid[])', [[workerA, workerB]]);
 
     await closeDatabaseConnection();
 

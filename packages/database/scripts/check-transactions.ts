@@ -1,11 +1,6 @@
-
 import { randomUUID } from 'node:crypto';
 
-import {
-  closeDatabaseConnection,
-  pool,
-  withTransaction,
-} from '../src/index.js';
+import { closeDatabaseConnection, pool, withTransaction } from '../src/index.js';
 
 async function main(): Promise<void> {
   const testId = randomUUID();
@@ -16,10 +11,7 @@ async function main(): Promise<void> {
     // Test 1: A failed transaction must roll back its insert.
     try {
       await withTransaction(async (client) => {
-        await client.query(
-          'INSERT INTO workers (worker_name) VALUES ($1)',
-          [rollbackName],
-        );
+        await client.query('INSERT INTO workers (worker_name) VALUES ($1)', [rollbackName]);
 
         throw new Error('Force rollback');
       });
@@ -31,7 +23,7 @@ async function main(): Promise<void> {
 
     const rollbackResult = await pool.query(
       'SELECT COUNT(*)::int AS count FROM workers WHERE worker_name = $1',
-      [rollbackName],
+      [rollbackName]
     );
 
     if (rollbackResult.rows[0].count !== 0) {
@@ -42,15 +34,12 @@ async function main(): Promise<void> {
 
     // Test 2: A successful transaction must commit its insert.
     await withTransaction(async (client) => {
-      await client.query(
-        'INSERT INTO workers (worker_name) VALUES ($1)',
-        [commitName],
-      );
+      await client.query('INSERT INTO workers (worker_name) VALUES ($1)', [commitName]);
     });
 
     const commitResult = await pool.query(
       'SELECT COUNT(*)::int AS count FROM workers WHERE worker_name = $1',
-      [commitName],
+      [commitName]
     );
 
     if (commitResult.rows[0].count !== 1) {
@@ -61,10 +50,10 @@ async function main(): Promise<void> {
     console.log('All transaction tests passed!');
   } finally {
     // Remove test records, even if a test fails.
-    await pool.query(
-      'DELETE FROM workers WHERE worker_name IN ($1, $2)',
-      [rollbackName, commitName],
-    );
+    await pool.query('DELETE FROM workers WHERE worker_name IN ($1, $2)', [
+      rollbackName,
+      commitName,
+    ]);
 
     await closeDatabaseConnection();
   }

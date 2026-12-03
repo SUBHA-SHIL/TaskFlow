@@ -1,34 +1,29 @@
-
 import { withTransaction } from '@taskflow/database';
 
-const LEASE_EXPIRED_ERROR =
-    'Worker lease expired before job completion';
+const LEASE_EXPIRED_ERROR = 'Worker lease expired before job completion';
 
-const CANCELLATION_ERROR =
-    'Job cancellation requested before worker lease expired';
+const CANCELLATION_ERROR = 'Job cancellation requested before worker lease expired';
 
 const MAX_RETRY_DELAY_SECONDS = 300;
 
 interface ExpiredJob {
-    job_id: string;
-    attempts: number;
-    total_attempts: number;
-    max_attempts: number;
-    locked_by: string | null;
-    lease_expires_at: Date;
-    cancellation_requested: boolean;
+  job_id: string;
+  attempts: number;
+  total_attempts: number;
+  max_attempts: number;
+  locked_by: string | null;
+  lease_expires_at: Date;
+  cancellation_requested: boolean;
 }
 
-export async function recoverExpiredJobs(
-    batchSize = 10,
-): Promise<number> {
-    if (!Number.isSafeInteger(batchSize) || batchSize < 1) {
-        throw new Error('Recovery batch size must be a positive integer');
-    }
+export async function recoverExpiredJobs(batchSize = 10): Promise<number> {
+  if (!Number.isSafeInteger(batchSize) || batchSize < 1) {
+    throw new Error('Recovery batch size must be a positive integer');
+  }
 
-    return withTransaction(async (client) => {
-        const expiredJobsResult = await client.query<ExpiredJob>(
-            `SELECT
+  return withTransaction(async (client) => {
+    const expiredJobsResult = await client.query<ExpiredJob>(
+      `SELECT
                 job_id,
                 attempts,
                 total_attempts,
@@ -42,32 +37,28 @@ export async function recoverExpiredJobs(
              ORDER BY lease_expires_at ASC
              LIMIT $1::integer
              FOR UPDATE SKIP LOCKED`,
-            [batchSize],
-        );
+      [batchSize]
+    );
 
-        const expiredJobs = expiredJobsResult.rows;
+    const expiredJobs = expiredJobsResult.rows;
 
-        for (const job of expiredJobs) {
-            const cancellationRequested = job.cancellation_requested;
+    for (const job of expiredJobs) {
+      const cancellationRequested = job.cancellation_requested;
 
-            // Cancellation takes precedence over retry eligibility.
-            const isRetryable =
-                !cancellationRequested &&
-                job.attempts < job.max_attempts;
+      // Cancellation takes precedence over retry eligibility.
+      const isRetryable = !cancellationRequested && job.attempts < job.max_attempts;
 
-            const nextStatus = cancellationRequested
-                ? 'cancelled'
-                : isRetryable
-                    ? 'retry_scheduled'
-                    : 'dead';
+      const nextStatus = cancellationRequested
+        ? 'cancelled'
+        : isRetryable
+          ? 'retry_scheduled'
+          : 'dead';
 
-            const attemptError = cancellationRequested
-                ? CANCELLATION_ERROR
-                : LEASE_EXPIRED_ERROR;
+      const attemptError = cancellationRequested ? CANCELLATION_ERROR : LEASE_EXPIRED_ERROR;
 
-            // Attempt history uses the lifetime attempt number.
-            const attemptResult = await client.query(
-                `UPDATE job_attempts
+      // Attempt history uses the lifetime attempt number.
+      const attemptResult = await client.query(
+        `UPDATE job_attempts
                  SET
                     status = $3::varchar,
                     error_message = $4,
@@ -75,33 +66,29 @@ export async function recoverExpiredJobs(
                  WHERE job_id = $1
                    AND attempt_number = $2
                    AND status = 'running'`,
-                [
-                    job.job_id,
-                    job.total_attempts,
-                    cancellationRequested ? 'cancelled' : 'abandoned',
-                    attemptError,
-                ],
-            );
+        [
+          job.job_id,
+          job.total_attempts,
+          cancellationRequested ? 'cancelled' : 'abandoned',
+          attemptError,
+        ]
+      );
 
-            if (attemptResult.rowCount !== 1) {
-                throw new Error(
-                    `Could not finalize expired attempt ${job.total_attempts} ` +
-                    `for job ${job.job_id}`,
-                );
-            }
+      if (attemptResult.rowCount !== 1) {
+        throw new Error(
+          `Could not finalize expired attempt ${job.total_attempts} ` + `for job ${job.job_id}`
+        );
+      }
 
-            // Backoff is based on the current retry-cycle attempt.
-            const retryDelaySeconds = isRetryable
-                ? Math.min(
-                    2 ** Math.min(job.attempts - 1, 9),
-                    MAX_RETRY_DELAY_SECONDS,
-                )
-                : null;
+      // Backoff is based on the current retry-cycle attempt.
+      const retryDelaySeconds = isRetryable
+        ? Math.min(2 ** Math.min(job.attempts - 1, 9), MAX_RETRY_DELAY_SECONDS)
+        : null;
 
-            const updateResult = await client.query<{
-                run_at: Date;
-            }>(
-                `UPDATE jobs
+      const updateResult = await client.query<{
+        run_at: Date;
+      }>(
+        `UPDATE jobs
                  SET
                     status = $2::varchar,
                     last_error = CASE
@@ -126,26 +113,24 @@ export async function recoverExpiredJobs(
                    AND status = 'running'
                    AND lease_expires_at <= clock_timestamp()
                  RETURNING run_at`,
-                [
-                    job.job_id,
-                    nextStatus,
-                    LEASE_EXPIRED_ERROR,
-                    retryDelaySeconds,
-                    !isRetryable,
-                    cancellationRequested,
-                ],
-            );
+        [
+          job.job_id,
+          nextStatus,
+          LEASE_EXPIRED_ERROR,
+          retryDelaySeconds,
+          !isRetryable,
+          cancellationRequested,
+        ]
+      );
 
-            const updatedJob = updateResult.rows[0];
+      const updatedJob = updateResult.rows[0];
 
-            if (!updatedJob) {
-                throw new Error(
-                    `Failed to recover expired job ${job.job_id}`,
-                );
-            }
+      if (!updatedJob) {
+        throw new Error(`Failed to recover expired job ${job.job_id}`);
+      }
 
-            await client.query(
-                `INSERT INTO job_events (
+      await client.query(
+        `INSERT INTO job_events (
                     job_id,
                     event_type,
                     previous_status,
@@ -168,25 +153,23 @@ export async function recoverExpiredJobs(
                         'cancellationRequested', $9::boolean
                     )
                  )`,
-                [
-                    job.job_id,
-                    cancellationRequested
-                        ? 'job.cancelled'
-                        : 'job.lease_expired',
-                    nextStatus,
-                    job.total_attempts,
-                    job.attempts,
-                    job.locked_by,
-                    job.lease_expires_at,
-                    attemptError,
-                    cancellationRequested,
-                ],
-            );
+        [
+          job.job_id,
+          cancellationRequested ? 'job.cancelled' : 'job.lease_expired',
+          nextStatus,
+          job.total_attempts,
+          job.attempts,
+          job.locked_by,
+          job.lease_expires_at,
+          attemptError,
+          cancellationRequested,
+        ]
+      );
 
-            // Only retryable jobs produce retry outbox events.
-            if (isRetryable) {
-                await client.query(
-                    `INSERT INTO outbox_events (
+      // Only retryable jobs produce retry outbox events.
+      if (isRetryable) {
+        await client.query(
+          `INSERT INTO outbox_events (
                         aggregate_type,
                         aggregate_id,
                         event_type,
@@ -200,11 +183,11 @@ export async function recoverExpiredJobs(
                         jsonb_build_object('jobId', $1::uuid::text),
                         $2
                      )`,
-                    [job.job_id, updatedJob.run_at],
-                );
-            }
-        }
+          [job.job_id, updatedJob.run_at]
+        );
+      }
+    }
 
-        return expiredJobs.length;
-    });
+    return expiredJobs.length;
+  });
 }
