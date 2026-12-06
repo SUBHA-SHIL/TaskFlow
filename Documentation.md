@@ -70,40 +70,40 @@ task asynchronously.
   -----------------------------------------------------------------------
   Area                    Technology              Responsibility
   ----------------------- ----------------------- -----------------------
-  Runtime                 Node.js                 Executes backend
+  Runtime :                Node.js      ---           Executes backend
                                                   services
 
-  Language                TypeScript              Static typing and
+  Language:                 TypeScript    ---     Static typing and
                                                   maintainable
                                                   application code
 
-  HTTP framework          Fastify                 REST API
+  HTTP framework:           Fastify     ---        REST API
 
-  Validation              Zod                     Request and
+  Validation:               Zod       ---          Request and
                                                   configuration
                                                   validation
 
-  Database                PostgreSQL              Durable system of
-                                                  record
+  Database:                 PostgreSQL     ---         Durable system of
+                                                       record
 
-  Message broker          RabbitMQ                Asynchronous
-                                                  job-message transport
+  Message broker:           RabbitMQ        ---        Asynchronous
+                                                       job-message transport
 
-  Containers              Docker and Docker       Local infrastructure
+  Containers:               Docker and Docker  ---     Local infrastructure
                           Compose                 
 
-  Package management      npm workspaces          Monorepo dependency and
-                                                  script management
+  Package management:       npm workspaces     ---     Monorepo dependency and
+                                                       script management
 
-  Formatting              Prettier                Consistent source
-                                                  formatting
+  Formatting:               Prettier        ---        Consistent source
+                                                       formatting
 
-  Linting                 ESLint                  Static code-quality
-                                                  checks
+  Linting:                  ESLint         ---         Static code-quality
+                                                       checks
 
-  Testing                 Project test scripts    Behavior and
-                          and integration tests   reliability
-                                                  verification
+  Testing:                  Project test scripts  ---  Behavior and
+                          and integration tests        reliability
+                                                       verification
   -----------------------------------------------------------------------
 
 The recorded development environment used Node.js 24, npm 11, PostgreSQL
